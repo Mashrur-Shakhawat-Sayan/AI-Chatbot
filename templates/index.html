@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local AI Knowledge Chatbot</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<div class="background-curves">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320">
+        <path fill="#8A2BE2" fill-opacity="0.1"
+              d="M0,160L48,176C96,192,192,224,288,213.3C384,203,480,149,576,138.7C672,128,768,160,864,186.7C960,213,1056,235,1152,224C1248,213,1344,171,1392,149.3L1440,128L1440,0L1392,0C1344,0,1248,0,1152,0C1056,0,960,0,864,0C768,0,672,0,576,0C480,0,384,0,288,0C192,0,96,0,48,0L0,0Z">
+        </path>
+    </svg>
+</div>
+
+<div class="container">
+
+{% if show_chat_interface %}
+
+    <div class="chat-wrapper">
+
+        <div class="chat-header">
+            <h2>Conversation</h2>
+            <div class="knowledge-info">
+                <span>{{ uploaded_files|length }} Source(s)</span> |
+                <span>{{ chunk_count }} Chunks</span>
+            </div>
+        </div>
+
+        <div class="chat-container">
+
+            {% if chat_history %}
+
+                {% for msg in chat_history %}
+
+                    {% if msg.text %}
+                        <div class="message user">
+                            <b>User:</b> {{ msg.text }}
+                        </div>
+                    {% endif %}
+
+                    {% if msg.answer %}
+                        <div class="message assistant">
+                            {% if msg.mode %}
+                                <div class="mode-label">{{ msg.mode }}</div>
+                            {% endif %}
+                            <b>AI:</b> {{ msg.answer }}
+                        </div>
+                    {% endif %}
+
+                {% endfor %}
+
+            {% else %}
+
+                <div class="message assistant">
+                    Knowledge base loaded. Ask me anything!
+                </div>
+
+            {% endif %}
+
+        </div>
+
+        <form action="/chat" method="post" class="chat-input">
+            <input type="text" name="question" placeholder="Ask something..." required autocomplete="off">
+
+            <label class="toggle-wrap">
+                <span class="toggle-text">Local</span>
+
+                <input 
+                    type="checkbox" 
+                    name="use_gemini"
+                    {% if selected_mode == "gemini" %}checked{% endif %}
+                >
+
+                <span class="toggle-slider"></span>
+                <span class="toggle-text">Gemini</span>
+            </label>
+
+            <button type="submit">Send</button>
+        </form>
+
+    </div>
+
+    <form action="/clear" method="post" id="clear-form" style="display:none;"></form>
+
+    <a href="#"
+       onclick="document.getElementById('clear-form').submit(); return false;"
+       class="floating-clear-btn"
+       title="Clear Knowledge Base">
+        🗑
+    </a>
+
+{% else %}
+
+    <div class="upload-container">
+
+        <h1>Local AI Knowledge Chatbot</h1>
+        <p>Provide a knowledge source to begin the conversation.</p>
+
+        <form action="/upload" method="post" enctype="multipart/form-data" id="upload-form">
+
+            <div class="source-options">
+                <input type="radio" id="type-txt" name="source_type" value="txt" checked>
+                <label for="type-txt">.txt File</label>
+
+                <input type="radio" id="type-pdf" name="source_type" value="pdf">
+                <label for="type-pdf">.pdf File</label>
+
+                <input type="radio" id="type-web" name="source_type" value="webpage">
+                <label for="type-web">Web Link</label>
+            </div>
+
+            <div class="input-container">
+                <div id="file-input-container">
+                    <input type="file" name="file" id="file-input" accept=".txt">
+                </div>
+
+                <div id="url-input-container" style="display:none;">
+                    <input type="url" name="url" placeholder="https://example.com">
+                </div>
+            </div>
+
+            <button type="submit" class="btn">Start Chatting</button>
+
+            {% if upload_message %}
+                <p class="error-message">{{ upload_message }}</p>
+            {% endif %}
+
+        </form>
+
+    </div>
+
+{% endif %}
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const uploadForm = document.getElementById('upload-form');
+    if (!uploadForm) return;
+
+    const fileInputContainer = document.getElementById('file-input-container');
+    const urlInputContainer = document.getElementById('url-input-container');
+    const fileField = document.getElementById('file-input');
+    const urlField = urlInputContainer.querySelector('input');
+
+    const radios = document.querySelectorAll('input[name="source_type"]');
+
+    function update(type) {
+        if (type === 'webpage') {
+            fileInputContainer.style.display = 'none';
+            urlInputContainer.style.display = 'block';
+            fileField.required = false;
+            urlField.required = true;
+        } else {
+            fileInputContainer.style.display = 'block';
+            urlInputContainer.style.display = 'none';
+            fileField.required = true;
+            urlField.required = false;
+
+            fileField.accept = (type === 'pdf') ? '.pdf' : '.txt';
+        }
+    }
+
+    radios.forEach(r => {
+        r.addEventListener('change', e => update(e.target.value));
+    });
+
+    update('txt');
+});
+</script>
+
+</body>
+</html>
